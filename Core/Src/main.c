@@ -87,7 +87,6 @@ static void MX_TIM14_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
 /* USER CODE END 0 */
 
 /**
@@ -155,20 +154,50 @@ int main(void)
 
 
   //PC串口初始化
-  PC_Init(&user_PC , &PC_uart);
+  // PC_Init(&user_PC , &PC_uart);
 
   //遥控器初始化
-  user_remote_init(&virtual_user_remote,ZhouZishun_Config);
+  // user_remote_init(&virtual_user_remote,ZhouZishun_Config);
 
 
-  PID_Init(&TP_M2006_Controller , 10.0f, 0.0f, 400.0f ,10000 ,0);
-  DJI_Motor_Init(&TP_M2006, &user_can_1, 4 , DJI_Motor_Get_Angle(&TP_M2006) , M2006 , Rotor_angle , (CONTROLLER_INTERFACE*)&TP_M2006_Controller);
+  // PID_Init(&TP_M2006_Controller , 10.0f, 0.0f, 400.0f ,10000 ,0);
+  // DJI_Motor_Init(&TP_M2006, &user_can_1, 4 , DJI_Motor_Get_Angle(&TP_M2006) , M2006 , Rotor_angle , (CONTROLLER_INTERFACE*)&TP_M2006_Controller);
+  // PID_Init(&RW_M3508_Controller , 20.0f, 0.0f, 15.0f ,10000 ,0);
+  // PID_Init(&LW_M3508_Controller , 20.0f, 0.0f, 15.0f ,10000 ,0);
+  // DJI_Motor_Init(&RW_M3508, &user_can_1, 3 , 0 , M3508_gear , Rotor_speed , (CONTROLLER_INTERFACE*)&RW_M3508_Controller);
+  // DJI_Motor_Init(&LW_M3508, &user_can_1, 1 , 0 , M3508_gear , Rotor_speed , (CONTROLLER_INTERFACE*)&LW_M3508_Controller);
+  // LADRC_Init(&GM_6020_Controller , 26.0f, 390.0f, 24.0f , 3.5f ,12000.0f ,0.001f);
+  // DJI_Motor_Init(&PICH_GM6020, &user_can_1, 2 , 1980 , GM6020 , Rotor_angle , (CONTROLLER_INTERFACE*)&GM_6020_Controller);
+
+  // DM 电机：LADRC 外置位置环 每 3s 转 60° CAN ID=1 Master ID=0
+  // LADRC_Init(&DM_Test_LADRC,
+  //            80.0f,      /* wc  观测器带宽 */
+  //            600.0f,     /* kp  比例增益 (典型 wc*wc) */
+  //            50.0f,      /* kd  微分增益 (典型 2*wc) */
+  //            2.5f,       /* b0  控制增益补偿 (deg/s² per mA, 实测 J≈0.023) */
+  //            20000.0f,   /* max_out 输出限幅 mA (解除功率限制 额定 20A) */
+  //            0.001f);    /* dt */
+  // DM_Motor_Init(&DM_Test_Motor, &user_can_1, 1, 0, 0.0f, DM_Rotor_angle,
+  //               (CONTROLLER_INTERFACE*)&DM_Test_LADRC);
+  // DM_Test_Motor.kd = 0.3f;   /* MIT 侧硬件阻尼 */+g
+  // /* 本电机"控制幅值"为 12.5/45/54(寄存器实测) 与手册默认 ±12.5/±30/±10 不同 */
+  // DM_Test_Motor.v_max = 45.0f;
+  // DM_Test_Motor.t_max = 54.0f;
+  // DM_Motor_Enable(&DM_Test_Motor);
+
   PID_Init(&RW_M3508_Controller , 20.0f, 0.0f, 15.0f ,10000 ,0);
   PID_Init(&LW_M3508_Controller , 20.0f, 0.0f, 15.0f ,10000 ,0);
+  PID_Init(&TP_M2006_Controller , 400.0f, 0.0f, 3200.0f ,5000 ,1000);
   DJI_Motor_Init(&RW_M3508, &user_can_1, 3 , 0 , M3508_gear , Rotor_speed , (CONTROLLER_INTERFACE*)&RW_M3508_Controller);
-  DJI_Motor_Init(&LW_M3508, &user_can_1, 1 , 0 , M3508_gear , Rotor_speed , (CONTROLLER_INTERFACE*)&LW_M3508_Controller);
-  LADRC_Init(&GM_6020_Controller , 26.0f, 390.0f, 24.0f , 3.5f ,12000.0f ,0.001f);
-  DJI_Motor_Init(&PICH_GM6020, &user_can_1, 2 , 1980 , GM6020 , Rotor_angle , (CONTROLLER_INTERFACE*)&GM_6020_Controller);
+  DJI_Motor_Init(&LW_M3508, &user_can_1, 2 , 0 , M3508_gear , Rotor_speed , (CONTROLLER_INTERFACE*)&LW_M3508_Controller);
+  DJI_Motor_Init(&TP_M2006, &user_can_1, 1 , (float)(DJI_Motor_Get_Angle(&TP_M2006)), M2006 , Rotor_angle , (CONTROLLER_INTERFACE*)&TP_M2006_Controller);
+
+
+  PID_Init(&Pitch_GM4010E_Controller, 750.0f, 0.0f, 14000.0f, 6000.0f, 0.0f);
+  KOTECH_Motor_Init(&Pitch_GM4010E, &user_can_1, 1, -105.0f, MG4010E_i10,
+                    Kotech_Rotor_angle, (CONTROLLER_INTERFACE*)&Pitch_GM4010E_Controller);
+  user_time_counyer = 0 ;
+
 
 
   /* USER CODE END 2 */

@@ -5,6 +5,8 @@
 #include "main.h"
 #include "../../SEGGER_RTT/SEGGER_RTT.h"
 #include "../../User_Drives/User_Motor/user_dji_motor.h"
+#include "../../User_Drives/User_Motor/user_dm_motor.h"
+#include "../../User_Drives/User_Motor/user_kotech_motor.h"
 #include "../../User_Algorithm/User_Controller/user_pid.h"
 #include "../../User_Drives/User_remote/user_dji_vt03.h"
 #include "../../User_Drives/user_hwt906.h"
@@ -54,14 +56,58 @@ float can_RX_callback( CAN_DRIVES* user_can);
 extern PID_Controller TP_M2006_Controller;
 extern PID_Controller LW_M3508_Controller;
 extern PID_Controller RW_M3508_Controller;
-extern LADRC_Controller GM_6020_Controller;
+extern PID_Controller Pitch_GM4010E_Controller;
+
 
 //电机注册
 
 extern DJI_MOTOR_DRIVES TP_M2006;
 extern DJI_MOTOR_DRIVES LW_M3508;
 extern DJI_MOTOR_DRIVES RW_M3508;
-extern DJI_MOTOR_DRIVES PICH_GM6020;
+extern KOTECH_MOTOR_DRIVES  Pitch_GM4010E;
+
+// DM 电机测试
+// extern DM_MOTOR_DRIVES DM_Test_Motor;
+
+// CAN 调试计数器
+extern volatile uint32_t dbg_systick_count;
+extern volatile uint32_t dbg_can_tx_count;
+extern volatile uint32_t dbg_can_rx_count;
+extern volatile uint32_t dbg_dm_rx_count;
+extern volatile uint32_t dbg_can_esr;
+extern volatile uint32_t dbg_can_tsr;
+extern volatile uint32_t dbg_last_rx_stdid;
+extern volatile uint32_t dbg_last_rx_d0;
+extern volatile uint32_t dbg_param_tx_count;
+extern volatile uint32_t dbg_param_rx_count;
+extern volatile uint32_t dbg_param_rx_stdid;
+extern volatile uint8_t  dbg_param_tx_raw[8];
+extern volatile uint8_t  dbg_param_rx_raw[8];
+extern volatile uint16_t dbg_pos_raw;
+
+/* CAN 抓包日志 (协议逆向用 通过 ST-LINK 在线读取) */
+typedef struct {
+    uint32_t stdid;
+    uint32_t extid;
+    uint32_t tick;
+    uint8_t  dlc;
+    uint8_t  data[8];
+} DBG_CAN_FRAME;
+#define DBG_RX_LOG_NUM 64
+extern volatile DBG_CAN_FRAME dbg_rx_log[DBG_RX_LOG_NUM];
+extern volatile uint8_t  dbg_rx_log_idx;   /* 下一个写入位置 (环形) */
+extern volatile uint8_t  dbg_probe_idx;    /* 最近一次发出的探测帧序号 */
+extern volatile uint32_t dbg_probe_tx;     /* 探测帧发送次数 */
+
+/* KOTECH 反馈解码镜像 (协议验证用) */
+extern volatile uint32_t dbg_kotech_rx;    /* 有效状态帧计数 */
+extern volatile uint8_t  dbg_kotech_status;
+extern volatile int8_t   dbg_kotech_temp;
+extern volatile int16_t  dbg_kotech_iq;
+extern volatile int16_t  dbg_kotech_speed;
+extern volatile uint16_t dbg_kotech_pos;
+
+
 
 //遥控器注册
 extern UART_DRIVES vt03_uart;

@@ -201,8 +201,80 @@ void PendSV_Handler(void)
 void SysTick_Handler(void)
 {
   /* USER CODE BEGIN SysTick_IRQn 0 */
+  static float pitch_angle = 0.0f;
+  static uint8_t shoot_mode = 0 ;
+  if (user_time_counyer <= 1000000) {
+    user_time_counyer ++ ;
+  }else {
+    user_time_counyer = 0 ;
+  }
 
-  Mech_Operating_Config();
+  pitch_angle -= 0.0002*dji_user_dbus.ch1;
+
+  if (pitch_angle > 18.0f)
+    pitch_angle = 18.0f;
+  else if (pitch_angle < -16.0f)
+    pitch_angle = -16.0f;
+
+  KOTECH_Motor_Set_State(&Pitch_GM4010E, pitch_angle);
+  DJI_Motor_Set_State(&RW_M3508, -1000);
+  DJI_Motor_Set_State(&LW_M3508, 1000);
+
+
+
+
+
+
+  if (shoot_mode == 0 || shoot_mode == 1) {
+    if (time_counyer(10)) {
+      DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) + 72.0f));
+    }
+    if (DJI_Motor_Get_Speed(&TP_M2006) > 50){
+      shoot_mode = 1 ;
+
+    }
+  }
+
+  if (shoot_mode == 1 && DJI_Motor_Get_Speed(&TP_M2006) < 5) {
+    shoot_mode = 3 ;
+  }
+
+
+  //发射机构控制
+  if (shoot_mode == 3) {
+    //连发
+    if ( dji_user_dbus.sw2== 1 ){
+      DJI_Motor_Set_State(&RW_M3508, -6300);
+      DJI_Motor_Set_State(&LW_M3508, 6300);
+
+      //全自动连发
+      if (dji_user_dbus.sw1 == 2  && shoot_heat_control()) {
+        if (user_PC.shoot_delay != 0xFFFF && virtual_user_remote.shoot_by_ai == 0) {
+          virtual_user_remote.shoot_by_ai = 1 ;
+        }
+        if (dji_user_dbus.sw1 == 1 && user_delay(user_PC.shoot_delay) ) {
+          DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) - 1296.0f));
+          virtual_user_remote.shoot_by_ai = 0 ;
+        }
+      }
+
+      if (virtual_user_remote.shoot_by_user) {
+        //发射频率计时
+        if (user_time_counyer % 100 == 0 && shoot_heat >=  10 ) {
+          DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) - 1296.0f));
+          shoot_heat -= 10 ;
+        }
+      }
+      if (virtual_user_remote.custom_key[2] == 1) {
+        if (user_time_counyer % 1000 == 0) {
+          DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) + 1296.0f));
+        }
+      }
+    }
+  }
+
+  DJI_Motor_Execute(&user_can_1);
+  KOTECH_Motor_Execute(&user_can_1);
 
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();

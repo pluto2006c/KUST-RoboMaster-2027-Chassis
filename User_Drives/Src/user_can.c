@@ -61,6 +61,7 @@ void CAN_RegisterCallback(CAN_DRIVES* user_can, const CAN_Callback callback){
 */
 void CAN_Send(const CAN_DRIVES* user_can, const uint32_t id, const uint8_t *data, const uint8_t len){
     CAN_TxHeaderTypeDef tx_msg;
+    uint32_t mailbox;
 
     tx_msg.StdId = id;
     tx_msg.ExtId = id;
@@ -69,12 +70,15 @@ void CAN_Send(const CAN_DRIVES* user_can, const uint32_t id, const uint8_t *data
     tx_msg.DLC = len;
     tx_msg.TransmitGlobalTime = DISABLE;
 
-    if (HAL_CAN_AddTxMessage(user_can->hcan, &tx_msg, data, (uint32_t*)CAN_TX_MAILBOX0) == HAL_OK)
-        return;
-    if (HAL_CAN_AddTxMessage(user_can->hcan, &tx_msg, data, (uint32_t*)CAN_TX_MAILBOX1) == HAL_OK)
-        return;
-    if (HAL_CAN_AddTxMessage(user_can->hcan, &tx_msg, data, (uint32_t*)CAN_TX_MAILBOX2) == HAL_OK)
-        return;
+    // 发送邮箱只有 3 个 突发发送时等待空邮箱重试 避免静默丢帧
+    for (uint32_t retry = 0; retry < 200; retry++) {
+        if (HAL_CAN_AddTxMessage(user_can->hcan, &tx_msg, data, &mailbox) != HAL_BUSY)
+            break;
+    }
+
+    dbg_can_tx_count++;
+    dbg_can_esr = user_can->hcan->Instance->ESR;
+    dbg_can_tsr = user_can->hcan->Instance->TSR;
 }
 
 
@@ -100,6 +104,22 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
             can_drive->rx_msg.IDE = RxHeader.IDE;
             can_drive->rx_msg.RTR = RxHeader.RTR;
             can_drive->rx_msg.DLC = RxHeader.DLC;
+
+            dbg_can_rx_count++;
+            dbg_last_rx_stdid = can_drive->rx_msg.StdId;
+            dbg_last_rx_d0 = can_drive->rx_msg.Data[0];
+
+            /* 抓包日志 (协议逆向) */
+            {
+                volatile DBG_CAN_FRAME *frame = &dbg_rx_log[dbg_rx_log_idx];
+                frame->stdid = can_drive->rx_msg.StdId;
+                frame->extid = can_drive->rx_msg.ExtId;
+                frame->tick  = dbg_systick_count;
+                frame->dlc   = can_drive->rx_msg.DLC;
+                for (uint8_t i = 0; i < 8; i++)
+                    frame->data[i] = can_drive->rx_msg.Data[i];
+                dbg_rx_log_idx = (dbg_rx_log_idx + 1) % DBG_RX_LOG_NUM;
+            }
 
             for (uint8_t i = 0; i < can_drive->callback_num; i++) {
                 can_drive->callbacks[i](can_drive);
