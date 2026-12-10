@@ -26,6 +26,8 @@
 
 #include "bsp.h"
 #include "../../User_Lib/user_music.h"
+#include "../../User_Algorithm/user_coord.h"
+#include <math.h>
 
 /* USER CODE END Includes */
 
@@ -36,6 +38,10 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define CHASSIS_STICK_FULL   (660.0f)  /* 遥控器摇杆满量程 */
+#define CHASSIS_MAX_VX       (3.0f)    /* 底盘横向最大速度 m/s */
+#define CHASSIS_MAX_VY       (3.0f)    /* 底盘纵向最大速度 m/s */
+#define CHASSIS_MAX_OMEGA    (6.0f)    /* 底盘最大旋转角速度 rad/s */
 
 /* USER CODE END PD */
 
@@ -216,8 +222,8 @@ void SysTick_Handler(void)
   else if (pitch_angle < -16.0f)
     pitch_angle = -16.0f;
 
-  KOTECH_Motor_Set_State(&Pitch_MG4010E, pitch_angle);
-  KOTECH_Motor_Set_State(&Yaw_GM4010E, 0);
+  KOTECH_Motor_Set_State(&Pitch_MG4010E, 0);
+  KOTECH_Motor_Set_State(&Yaw_MG4010E, 0);
   DJI_Motor_Set_State(&RW_M3508, -1000);
   DJI_Motor_Set_State(&LW_M3508, 1000);
 
@@ -272,6 +278,24 @@ void SysTick_Handler(void)
         }
       }
     }
+  }
+
+  //全向轮底盘控制 (云台系指令 → 车体系 → 轮速)
+  if (user_omni_chassis.wheel_fl.wheel_motor != NULL) {
+    const float vx_g  = (float)dji_user_dbus.ch2 / CHASSIS_STICK_FULL * CHASSIS_MAX_VX;
+    const float vy_g  = (float)dji_user_dbus.ch3 / CHASSIS_STICK_FULL * CHASSIS_MAX_VY;
+    const float omega = (float)dji_user_dbus.ch0 / CHASSIS_STICK_FULL * CHASSIS_MAX_OMEGA;
+
+    //云台系 → 车体系 (θ = 云台相对底盘方位角 俯视逆时针为正)
+    const float theta = Math_Deg2Rad(Math_WrapAngleDeg(KOTECH_Motor_Get_Angle(&Yaw_MG4010E)));
+    const float cos_t = cosf(theta);
+    const float sin_t = sinf(theta);
+
+    OmniChassis_Kinematics(&user_omni_chassis,
+        vx_g * cos_t - vy_g * sin_t,
+        vx_g * sin_t + vy_g * cos_t,
+        omega);
+    OmniChassis_Set_Motor_Target(&user_omni_chassis);
   }
 
   DJI_Motor_Execute(&user_can_1);

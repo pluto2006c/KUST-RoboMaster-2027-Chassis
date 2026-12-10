@@ -50,8 +50,12 @@ PWM_DRIVES user_buzzer = {0};
 PID_Controller TP_M2006_Controller = {0};
 PID_Controller RW_M3508_Controller = {0};
 PID_Controller LW_M3508_Controller = {0};
-PID_Controller Pitch_GM4010E_Controller = {0};
-PID_Controller Yaw_GM4010E_Controller = {0};
+PID_Controller Pitch_MG4010E_Controller = {0};
+PID_Controller Yaw_MG4010E_Controller = {0};
+PID_Controller RF_M3508_Controller = {0};
+PID_Controller RB_M3508_Controller = {0};
+PID_Controller LB_M3508_Controller = {0};
+PID_Controller LF_M3508_Controller = {0};
 
 
 // 电机注册
@@ -59,7 +63,14 @@ DJI_MOTOR_DRIVES TP_M2006 = {0};
 DJI_MOTOR_DRIVES LW_M3508 = {0};
 DJI_MOTOR_DRIVES RW_M3508 = {0};
 KOTECH_MOTOR_DRIVES Pitch_MG4010E = {0};
-KOTECH_MOTOR_DRIVES Yaw_GM4010E = {0};
+KOTECH_MOTOR_DRIVES Yaw_MG4010E = {0};
+DJI_MOTOR_DRIVES RF_M3508 = {0};
+DJI_MOTOR_DRIVES RB_M3508 = {0};
+DJI_MOTOR_DRIVES LB_M3508 = {0};
+DJI_MOTOR_DRIVES LF_M3508 = {0};
+
+// 全向轮底盘注册
+OmniChassisState user_omni_chassis = {0};
 
 // DM 电机测试
 // DM_MOTOR_DRIVES DM_Test_Motor = {0};

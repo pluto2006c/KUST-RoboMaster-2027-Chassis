@@ -7,6 +7,7 @@
 #include "../../User_Drives/User_Motor/user_dji_motor.h"
 #include "../../User_Drives/User_Motor/user_dm_motor.h"
 #include "../../User_Drives/User_Motor/user_kotech_motor.h"
+#include "../../User_Application/omni_chassis.h"
 #include "../../User_Algorithm/User_Controller/user_pid.h"
 #include "../../User_Drives/User_remote/user_dji_vt03.h"
 #include "../../User_Drives/user_hwt906.h"
@@ -56,8 +57,12 @@ float can_RX_callback( CAN_DRIVES* user_can);
 extern PID_Controller TP_M2006_Controller;
 extern PID_Controller LW_M3508_Controller;
 extern PID_Controller RW_M3508_Controller;
-extern PID_Controller Pitch_GM4010E_Controller;
-extern PID_Controller Yaw_GM4010E_Controller;
+extern PID_Controller Pitch_MG4010E_Controller;
+extern PID_Controller Yaw_MG4010E_Controller;
+extern PID_Controller RF_M3508_Controller;
+extern PID_Controller RB_M3508_Controller;
+extern PID_Controller LB_M3508_Controller;
+extern PID_Controller LF_M3508_Controller;
 
 //电机注册
 
@@ -65,7 +70,14 @@ extern DJI_MOTOR_DRIVES TP_M2006;
 extern DJI_MOTOR_DRIVES LW_M3508;
 extern DJI_MOTOR_DRIVES RW_M3508;
 extern KOTECH_MOTOR_DRIVES  Pitch_MG4010E;
-extern KOTECH_MOTOR_DRIVES  Yaw_GM4010E;
+extern KOTECH_MOTOR_DRIVES  Yaw_MG4010E;
+extern DJI_MOTOR_DRIVES RF_M3508;
+extern DJI_MOTOR_DRIVES RB_M3508;
+extern DJI_MOTOR_DRIVES LB_M3508;
+extern DJI_MOTOR_DRIVES LF_M3508;
+
+//全向轮底盘注册
+extern OmniChassisState user_omni_chassis;
 
 //遥控器注册
 extern UART_DRIVES vt03_uart;
