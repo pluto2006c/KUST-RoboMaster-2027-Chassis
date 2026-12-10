@@ -51,46 +51,18 @@ PID_Controller TP_M2006_Controller = {0};
 PID_Controller RW_M3508_Controller = {0};
 PID_Controller LW_M3508_Controller = {0};
 PID_Controller Pitch_GM4010E_Controller = {0};
+PID_Controller Yaw_GM4010E_Controller = {0};
 
 
 // 电机注册
 DJI_MOTOR_DRIVES TP_M2006 = {0};
 DJI_MOTOR_DRIVES LW_M3508 = {0};
 DJI_MOTOR_DRIVES RW_M3508 = {0};
-KOTECH_MOTOR_DRIVES Pitch_GM4010E = {0};
+KOTECH_MOTOR_DRIVES Pitch_MG4010E = {0};
+KOTECH_MOTOR_DRIVES Yaw_GM4010E = {0};
 
 // DM 电机测试
 // DM_MOTOR_DRIVES DM_Test_Motor = {0};
-
-// CAN 调试计数器 (通过 ST-LINK 在线读取定位问题)
-volatile uint32_t dbg_systick_count = 0;    /* SysTick 测试执行次数 */
-volatile uint32_t dbg_can_tx_count = 0;     /* CAN 发送次数 */
-volatile uint32_t dbg_can_rx_count = 0;     /* CAN 总线收到的帧数(全部) */
-volatile uint32_t dbg_dm_rx_count = 0;      /* DM 电机反馈帧匹配次数 */
-volatile uint32_t dbg_can_esr = 0;          /* CAN1->ESR 错误状态 */
-volatile uint32_t dbg_can_tsr = 0;          /* CAN1->TSR 发送状态 */
-volatile uint32_t dbg_last_rx_stdid = 0;    /* 最后收到的帧 ID */
-volatile uint32_t dbg_last_rx_d0 = 0;       /* 最后收到的帧 D[0] */
-volatile uint32_t dbg_param_tx_count = 0;   /* 参数帧(0x7FF)发送次数 */
-volatile uint32_t dbg_param_rx_count = 0;   /* 参数应答帧捕获次数 */
-volatile uint32_t dbg_param_rx_stdid = 0;   /* 最后参数应答帧 ID */
-volatile uint8_t  dbg_param_tx_raw[8] = {0}; /* 最后参数帧原始载荷 */
-volatile uint8_t  dbg_param_rx_raw[8] = {0}; /* 最后参数应答原始载荷 */
-volatile uint16_t dbg_pos_raw = 0;           /* 反馈 POS 原始 16 位值 */
-
-// CAN 抓包日志 (协议逆向用 通过 ST-LINK 在线读取)
-volatile DBG_CAN_FRAME dbg_rx_log[DBG_RX_LOG_NUM] = {0};
-volatile uint8_t  dbg_rx_log_idx = 0;
-volatile uint8_t  dbg_probe_idx = 0;
-volatile uint32_t dbg_probe_tx = 0;
-
-// KOTECH 反馈解码镜像 (协议验证用)
-volatile uint32_t dbg_kotech_rx = 0;
-volatile uint8_t  dbg_kotech_status = 0;
-volatile int8_t   dbg_kotech_temp = 0;
-volatile int16_t  dbg_kotech_iq = 0;
-volatile int16_t  dbg_kotech_speed = 0;
-volatile uint16_t dbg_kotech_pos = 0;
 
 //遥控器注册
 UART_DRIVES vt03_uart = {0};

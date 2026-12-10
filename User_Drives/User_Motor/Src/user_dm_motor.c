@@ -86,11 +86,9 @@ static uint32_t dm_mode_reg_value(const DM_Control_Mode mode) {
 }
 
 /**
-* @brief 发送参数寄存器帧 并记录原始载荷供在线调试
+* @brief 发送参数寄存器帧
 */
 static void dm_reg_send(DM_MOTOR_DRIVES *motor, const uint8_t *frame) {
-    memcpy((void*)dbg_param_tx_raw, frame, 8);
-    dbg_param_tx_count++;
     CAN_Send(motor->can, DM_MOTOR_REG_FRAME_ID, frame, 8);
 }
 
@@ -215,15 +213,8 @@ static void DM_Motor_Handle(void* user_can) {
             continue;
 
         // 参数寄存器应答帧按载荷识别 (id_lo,id_hi,cmd,RID,value) 不依赖帧 ID
-        // 宽松捕获 data[1] < 0x10 可同时识别 id 高低字节两种顺序 反馈帧 POS[15:8]≈0x80 不会误触发
+        // 仅接受 id 高低字节完全匹配本电机的应答帧
         const uint8_t cmd = data[2];
-        if (can->rx_msg.StdId == DM_MOTOR_REG_FRAME_ID ||
-            ((cmd == 0x33 || cmd == 0x55 || cmd == 0xAA) && data[1] < 0x10)) {
-            dbg_param_rx_count++;
-            dbg_param_rx_stdid = can->rx_msg.StdId;
-            memcpy((void*)dbg_param_rx_raw, data, 8);
-        }
-
         if ((cmd == 0x33 || cmd == 0x55 || cmd == 0xAA) &&
             data[0] == (uint8_t)(motor->can_id & 0xFF) &&
             data[1] == (uint8_t)((motor->can_id >> 8) & 0xFF)) {
@@ -245,7 +236,6 @@ static void DM_Motor_Handle(void* user_can) {
             continue;
 
         motor->err = data[0] >> 4;
-        dbg_dm_rx_count++;
 
         const uint16_t pos_uint   = (uint16_t)(data[1] << 8 | data[2]);
         const uint16_t vel_uint   = (uint16_t)((data[3] << 4) | (data[4] >> 4));
@@ -256,7 +246,6 @@ static void DM_Motor_Handle(void* user_can) {
         motor->torque = uint_to_float(torque_uint, -motor->t_max, motor->t_max, 12);
         motor->t_mos   = (float)data[6];
         motor->t_rotor = (float)data[7];
-        dbg_pos_raw = pos_uint;
 
         // 多圈角度累加 位置反馈是 ±p_max(12.5rad≈±716°) 为周期的多圈模编码
         // 回绕跳变为 ±2*p_max 必须按该周期修正 用 ±2π 修正会在每次过回绕点时

@@ -194,8 +194,12 @@ int main(void)
 
 
   PID_Init(&Pitch_GM4010E_Controller, 750.0f, 0.0f, 14000.0f, 6000.0f, 0.0f);
-  KOTECH_Motor_Init(&Pitch_GM4010E, &user_can_1, 1, -105.0f, MG4010E_i10,
+  KOTECH_Motor_Init(&Pitch_MG4010E, &user_can_1, 1, -105.0f, MG4010E_i10,
                     Kotech_Rotor_angle, (CONTROLLER_INTERFACE*)&Pitch_GM4010E_Controller);
+  user_time_counyer = 0 ;
+  PID_Init(&Yaw_GM4010E_Controller, 600.0f, 0.0f, 30000.0f, 5500.0f, 0.0f);
+  KOTECH_Motor_Init(&Yaw_GM4010E, &user_can_1, 4, -155.0f, MG4010E_i10,
+                    Kotech_Rotor_angle, (CONTROLLER_INTERFACE*)&Yaw_GM4010E_Controller);
   user_time_counyer = 0 ;
 
 

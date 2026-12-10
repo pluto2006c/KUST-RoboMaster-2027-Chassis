@@ -216,7 +216,8 @@ void SysTick_Handler(void)
   else if (pitch_angle < -16.0f)
     pitch_angle = -16.0f;
 
-  KOTECH_Motor_Set_State(&Pitch_GM4010E, pitch_angle);
+  KOTECH_Motor_Set_State(&Pitch_MG4010E, pitch_angle);
+  KOTECH_Motor_Set_State(&Yaw_GM4010E, 0);
   DJI_Motor_Set_State(&RW_M3508, -1000);
   DJI_Motor_Set_State(&LW_M3508, 1000);
 

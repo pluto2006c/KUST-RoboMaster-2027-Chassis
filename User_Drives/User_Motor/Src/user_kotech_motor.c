@@ -107,14 +107,6 @@ static void KOTECH_Motor_Handle(void* user_can) {
             motor->total_angle += delta_angle;
         }
 
-        /* 调试计数 (ST-LINK 在线读取) */
-        dbg_kotech_rx++;
-        dbg_kotech_status = motor->status;
-        dbg_kotech_temp   = motor->temperate;
-        dbg_kotech_iq     = motor->torque_current;
-        dbg_kotech_speed  = motor->output_speed;
-        dbg_kotech_pos    = motor->output_angle;
-
         if (motor->control_mode == Kotech_OpenLoop_current)
             continue;
 
