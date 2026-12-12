@@ -215,6 +215,12 @@ void SysTick_Handler(void)
     user_time_counyer = 0 ;
   }
 
+  /* 电机 Init 完成前跳过控制 (SysTick 可能先于 Init 运行 空 controller 会 HardFault) */
+  if (Pitch_MG4010E.can == NULL) {
+    HAL_IncTick();
+    return;
+  }
+
   pitch_angle -= 0.0002*dji_user_dbus.ch1;
 
   if (pitch_angle > 18.0f)
@@ -222,7 +228,7 @@ void SysTick_Handler(void)
   else if (pitch_angle < -16.0f)
     pitch_angle = -16.0f;
 
-  KOTECH_Motor_Set_State(&Pitch_MG4010E, 0);
+  KOTECH_Motor_Set_State(&Pitch_MG4010E, pitch_angle);
   KOTECH_Motor_Set_State(&Yaw_MG4010E, 0);
   DJI_Motor_Set_State(&RW_M3508, -1000);
   DJI_Motor_Set_State(&LW_M3508, 1000);
@@ -294,7 +300,7 @@ void SysTick_Handler(void)
     OmniChassis_Kinematics(&user_omni_chassis,
         vx_g * cos_t - vy_g * sin_t,
         vx_g * sin_t + vy_g * cos_t,
-        omega);
+        -omega);
     OmniChassis_Set_Motor_Target(&user_omni_chassis);
   }
 

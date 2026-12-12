@@ -166,10 +166,10 @@ int main(void)
   PID_Init(&Pitch_MG4010E_Controller, 750.0f, 0.0f, 14000.0f, 6000.0f, 0.0f);
 
   PID_Init(&Yaw_MG4010E_Controller, 600.0f, 0.0f, 30000.0f, 5500.0f, 0.0f);
-  PID_Init(&RF_M3508_Controller , 20.0f, 0.0f, 15.0f ,10000 ,0);
-  PID_Init(&RB_M3508_Controller , 20.0f, 0.0f, 15.0f ,10000 ,0);
-  PID_Init(&LB_M3508_Controller , 20.0f, 0.0f, 15.0f ,10000 ,0);
-  PID_Init(&LF_M3508_Controller , 20.0f, 0.0f, 15.0f ,10000 ,0);
+  PID_Init(&RF_M3508_Controller , 18.0f, 0.9f, 24.0f ,13000 ,10000);
+  PID_Init(&RB_M3508_Controller , 18.0f, 0.9f, 24.0f ,13000 ,10000);
+  PID_Init(&LB_M3508_Controller , 18.0f, 0.9f, 24.0f ,13000 ,10000);
+  PID_Init(&LF_M3508_Controller , 18.0f, 0.9f, 24.0f ,13000 ,10000);
 
 
   DJI_Motor_Init(&RW_M3508, &user_can_1, 3 , 0 , M3508_gear , Rotor_speed , (CONTROLLER_INTERFACE*)&RW_M3508_Controller);
@@ -202,6 +202,9 @@ int main(void)
   {
 
     /* USER CODE END WHILE */
+    LED_On(&user_red_led);
+
+
 
     /* USER CODE BEGIN 3 */
     LOOP_EVENT_Handle();
