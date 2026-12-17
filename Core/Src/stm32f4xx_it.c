@@ -42,6 +42,7 @@
 #define CHASSIS_MAX_VX       (3.0f)    /* 底盘横向最大速度 m/s */
 #define CHASSIS_MAX_VY       (3.0f)    /* 底盘纵向最大速度 m/s */
 #define CHASSIS_MAX_OMEGA    (6.0f)    /* 底盘最大旋转角速度 rad/s */
+#define GIMBAL_YAW_STICK_GAIN (0.0002f) /* 云台偏航摇杆积分系数 与俯仰一致 单位：度/(ms·摇杆量程) */
 
 /* USER CODE END PD */
 
@@ -209,6 +210,8 @@ void SysTick_Handler(void)
   /* USER CODE BEGIN SysTick_IRQn 0 */
   static float pitch_angle = 0.0f;
   static uint8_t shoot_mode = 0 ;
+  static float yaw_world_angle = 0.0f;    /* 云台世界朝向指令 单位：度 俯视逆时针为正 */
+  static float chassis_yaw_angle = 0.0f;  /* 底盘朝向估计 指令前馈积分 单位：度 */
   if (user_time_counyer <= 1000000) {
     user_time_counyer ++ ;
   }else {
@@ -221,6 +224,14 @@ void SysTick_Handler(void)
     return;
   }
 
+  /* 上电回零: 俯仰/偏航先回 0 点 摇杆不屏蔽立即生效 */
+  static uint8_t yaw_homed = 0;
+  if (!yaw_homed && Yaw_MG4010E.encoder_synced) {
+      /* 偏航 0 点是朝向 ±360° 整数倍都是 0 点 上电就近归零 俯仰行程有限直接回 0 */
+      yaw_world_angle = 360.0f * roundf(KOTECH_Motor_Get_Angle(&Yaw_MG4010E) / 360.0f);
+      yaw_homed = 1;
+  }
+
   pitch_angle -= 0.0002*dji_user_dbus.ch1;
 
   if (pitch_angle > 18.0f)
@@ -229,7 +240,12 @@ void SysTick_Handler(void)
     pitch_angle = -16.0f;
 
   KOTECH_Motor_Set_State(&Pitch_MG4010E, pitch_angle);
+
+  /* 云台偏航: 摇杆积分 → 世界朝向指令 位置环 底盘旋转时自动锁方向 */
+  yaw_world_angle -= GIMBAL_YAW_STICK_GAIN * (float)dji_user_dbus.ch0;
   KOTECH_Motor_Set_State(&Yaw_MG4010E, 0);
+
+  KOTECH_Motor_Set_State(&Yaw_MG4010E, yaw_world_angle - chassis_yaw_angle);
   DJI_Motor_Set_State(&RW_M3508, -1000);
   DJI_Motor_Set_State(&LW_M3508, 1000);
 
@@ -239,58 +255,63 @@ void SysTick_Handler(void)
 
 
   if (shoot_mode == 0 || shoot_mode == 1) {
-    if (time_counyer(10)) {
-      DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) + 72.0f));
+    if (time_counyer(3000)) {
+      DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) + 3600.0f));
     }
-    if (DJI_Motor_Get_Speed(&TP_M2006) > 50){
-      shoot_mode = 1 ;
-
-    }
+    // if (DJI_Motor_Get_Speed(&TP_M2006) > 50){
+    //   shoot_mode = 1 ;
+    //
+    // }
   }
 
-  if (shoot_mode == 1 && DJI_Motor_Get_Speed(&TP_M2006) < 5) {
-    shoot_mode = 3 ;
-  }
-
-
-  //发射机构控制
-  if (shoot_mode == 3) {
-    //连发
-    if ( dji_user_dbus.sw2== 1 ){
-      DJI_Motor_Set_State(&RW_M3508, -6300);
-      DJI_Motor_Set_State(&LW_M3508, 6300);
-
-      //全自动连发
-      if (dji_user_dbus.sw1 == 2  && shoot_heat_control()) {
-        if (user_PC.shoot_delay != 0xFFFF && virtual_user_remote.shoot_by_ai == 0) {
-          virtual_user_remote.shoot_by_ai = 1 ;
-        }
-        if (dji_user_dbus.sw1 == 1 && user_delay(user_PC.shoot_delay) ) {
-          DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) - 1296.0f));
-          virtual_user_remote.shoot_by_ai = 0 ;
-        }
-      }
-
-      if (virtual_user_remote.shoot_by_user) {
-        //发射频率计时
-        if (user_time_counyer % 100 == 0 && shoot_heat >=  10 ) {
-          DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) - 1296.0f));
-          shoot_heat -= 10 ;
-        }
-      }
-      if (virtual_user_remote.custom_key[2] == 1) {
-        if (user_time_counyer % 1000 == 0) {
-          DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) + 1296.0f));
-        }
-      }
-    }
-  }
-
+  // if (shoot_mode == 1 && DJI_Motor_Get_Speed(&TP_M2006) < 5) {
+  //   shoot_mode = 3 ;
+  // }
+  //
+  //
+  // //发射机构控制
+  // if (shoot_mode == 3) {
+  //   //连发
+  //   if ( dji_user_dbus.sw2== 1 ){
+  //     DJI_Motor_Set_State(&RW_M3508, -6300);
+  //     DJI_Motor_Set_State(&LW_M3508, 6300);
+  //
+  //     //全自动连发
+  //     if (dji_user_dbus.sw1 == 2  && shoot_heat_control()) {
+  //       if (user_PC.shoot_delay != 0xFFFF && virtual_user_remote.shoot_by_ai == 0) {
+  //         virtual_user_remote.shoot_by_ai = 1 ;
+  //       }
+  //       if (dji_user_dbus.sw1 == 1 && user_delay(user_PC.shoot_delay) ) {
+  //         DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) - 1296.0f));
+  //         virtual_user_remote.shoot_by_ai = 0 ;
+  //       }
+  //     }
+  //
+  //     if (virtual_user_remote.shoot_by_user) {
+  //       //发射频率计时
+  //       if (user_time_counyer % 100 == 0 && shoot_heat >=  10 ) {
+  //         DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) - 1296.0f));
+  //         shoot_heat -= 10 ;
+  //       }
+  //     }
+  //     if (virtual_user_remote.custom_key[2] == 1) {
+  //       if (user_time_counyer % 1000 == 0) {
+  //         DJI_Motor_Set_State(&TP_M2006,(float)(DJI_Motor_Get_Angle(&TP_M2006) + 1296.0f));
+  //       }
+  //     }
+  //   }
+  // }
+  //
   //全向轮底盘控制 (云台系指令 → 车体系 → 轮速)
   if (user_omni_chassis.wheel_fl.wheel_motor != NULL) {
     const float vx_g  = (float)dji_user_dbus.ch2 / CHASSIS_STICK_FULL * CHASSIS_MAX_VX;
     const float vy_g  = (float)dji_user_dbus.ch3 / CHASSIS_STICK_FULL * CHASSIS_MAX_VY;
-    const float omega = (float)dji_user_dbus.ch0 / CHASSIS_STICK_FULL * CHASSIS_MAX_OMEGA;
+    /* 拨轮→底盘角速度 以云台方向为正 (俯视逆时针为正) 若拨轮手感相反在此取反 */
+    const float omega = (float)dji_user_dbus.roll / CHASSIS_STICK_FULL * CHASSIS_MAX_OMEGA;
+
+    /* 无陀螺仪: 底盘朝向按指令角速度前馈积分 允许滑移误差
+       与 omega 同源 锁向不受拨轮手感符号影响; 若拨轮转动时云台反向加倍转 在此取反 */
+    chassis_yaw_angle += Math_Rad2Deg(omega) * 0.001f;
 
     //云台系 → 车体系 (θ = 云台相对底盘方位角 俯视逆时针为正)
     const float theta = Math_Deg2Rad(Math_WrapAngleDeg(KOTECH_Motor_Get_Angle(&Yaw_MG4010E)));
@@ -300,12 +321,15 @@ void SysTick_Handler(void)
     OmniChassis_Kinematics(&user_omni_chassis,
         vx_g * cos_t - vy_g * sin_t,
         vx_g * sin_t + vy_g * cos_t,
-        -omega);
+        omega);
     OmniChassis_Set_Motor_Target(&user_omni_chassis);
   }
 
-  DJI_Motor_Execute(&user_can_1);
   KOTECH_Motor_Execute(&user_can_1);
+  KOTECH_Motor_Execute(&user_can_2);
+  DJI_Motor_Execute(&user_can_1);
+  DJI_Motor_Execute(&user_can_2);
+
 
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();

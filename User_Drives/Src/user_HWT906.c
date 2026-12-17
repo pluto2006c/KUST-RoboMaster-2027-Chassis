@@ -58,11 +58,11 @@ static void HWT906_UartCallback(void* user_uart) {
             HWT906_drive->user_angular_velocity.voltage = (short)(buf[8] | (short)(buf[7] << 8));
             break;
 
-        case hwt906_angle:  /* 角度数据 */
-        HWT906_drive->user_angle.angle_x = ((float)((uint16_t)buf[2] | (uint16_t)(buf[3] << 8)) / 32768.0f * 180.0f);
-        HWT906_drive->user_angle.angle_y = ((float)((uint16_t)buf[4] | (uint16_t)(buf[5] << 8)) / 32768.0f * 180.0f);
-        HWT906_drive->user_angle.angle_z = ((float)((uint16_t)buf[6] | (uint16_t)(buf[7] << 8)) / 32768.0f * 180.0f);
-        HWT906_drive->user_angle.version = (short)((uint16_t)(buf[8] | (uint16_t)(buf[9] << 8)));
+        case hwt906_angle:  /* 角度数据 int16 32768 ↔ 180° */
+            HWT906_drive->user_angle.angle_x = ((float)((int16_t)(buf[2] | (buf[3] << 8))) / 32768.0f * 180.0f);
+            HWT906_drive->user_angle.angle_y = ((float)((int16_t)(buf[4] | (buf[5] << 8))) / 32768.0f * 180.0f);
+            HWT906_drive->user_angle.angle_z = ((float)((int16_t)(buf[6] | (buf[7] << 8))) / 32768.0f * 180.0f);
+            HWT906_drive->user_angle.version = (short)((uint16_t)(buf[8] | (uint16_t)(buf[9] << 8)));
             break;
 
         default:
